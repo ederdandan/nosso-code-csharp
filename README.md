@@ -45,8 +45,9 @@ SDK da máquina, o caminho continua sendo um programa local (Companion).
 | Primeira compilação + execução | **~2,0 s** |
 | Compilar + executar depois de quente | **~60–100 ms** |
 
-No GitHub Pages a compressão é gzip (não brotli), então a primeira carga
-baixa um pouco mais; depois o cache do navegador evita baixar de novo.
+Medido no GitHub Pages (gzip, não brotli): a primeira carga baixa
+**13,05 MB** nos 208 arquivos que a aba pede de fato. Depois o cache do
+navegador evita baixar de novo.
 
 ## Como é feito
 
