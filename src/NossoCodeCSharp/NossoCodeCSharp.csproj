@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+
+  <!-- Hospedeiro: Blazor WebAssembly só para carregar o runtime .NET na aba
+       (o publish browser-wasm puro exige o workload wasm-tools/Emscripten;
+       o Blazor sem AOT publica sem ele). A interface é HTML/JS comum em
+       wwwroot/index.html; quem compila e executa é o Roslyn em Program.cs. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <!-- Sem AOT e sem trimming: o código do usuário é compilado em tempo de
+         execução e pode usar qualquer API pública; o trimmer não tem como
+         saber o que preservar. O preço é o tamanho do download (medido). -->
+    <RunAOTCompilation>false</RunAOTCompilation>
+    <PublishTrimmed>false</PublishTrimmed>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>NossoCodeCSharp</AssemblyName>
+    <RootNamespace>NossoCodeCSharp</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.16" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.14.0" />
+  </ItemGroup>
+
+  <!-- Assemblies de referência (Microsoft.NETCore.App.Ref 10.0.16) embutidos:
+       são os "contratos" contra os quais o Roslyn compila o código do usuário.
+       Em tempo de execução quem responde é o runtime .NET dentro da aba. -->
+  <ItemGroup>
+    <EmbeddedResource Include="refs/*.dll" />
+  </ItemGroup>
+
+</Project>

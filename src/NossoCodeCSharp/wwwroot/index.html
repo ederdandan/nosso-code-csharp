@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="favicon.ico">
+<title>Nosso Code — C# no navegador (protótipo)</title>
+<style>
+  :root{
+    --fundo:#0f172a; --painel:#1e293b; --borda:#334155; --texto:#e2e8f0;
+    --suave:#94a3b8; --destaque:#38bdf8; --ok:#4ade80; --erro:#f87171; --aviso:#facc15;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--fundo);color:var(--texto)}
+  header{padding:14px 16px 6px}
+  h1{font-size:20px;margin:0}
+  h1 .selo{font-size:12px;background:var(--destaque);color:#082f49;border-radius:999px;padding:2px 9px;vertical-align:middle;font-weight:700}
+  .sub{color:var(--suave);font-size:14px;margin:6px 0 0;max-width:70ch}
+  main{padding:12px 16px 28px;display:grid;gap:14px;max-width:1100px;margin:0 auto}
+  .barra{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  button,select,input[type=text]{min-height:44px;font-size:15px;border-radius:10px;border:1px solid var(--borda);background:var(--painel);color:var(--texto);padding:8px 14px}
+  button{cursor:pointer}
+  button:disabled{opacity:.45;cursor:wait}
+  #executar{background:var(--destaque);color:#082f49;font-weight:700;border-color:transparent;min-width:150px}
+  .status{color:var(--suave);font-size:14px}
+  .grade{display:grid;gap:14px;grid-template-columns:1fr}
+  @media(min-width:860px){.grade{grid-template-columns:1.25fr 1fr}}
+  .cartao{background:var(--painel);border:1px solid var(--borda);border-radius:14px;overflow:hidden}
+  .cartao h2{font-size:14px;margin:0;padding:10px 14px;color:var(--suave);text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid var(--borda)}
+  .editor{display:flex;min-height:340px}
+  #linhas{padding:12px 8px;text-align:right;color:var(--suave);font:14px/1.55 ui-monospace,Consolas,monospace;user-select:none;border-right:1px solid var(--borda);min-width:44px;overflow:hidden;white-space:pre}
+  #codigo{flex:1;background:transparent;border:0;outline:none;resize:vertical;color:var(--texto);
+    font:14px/1.55 ui-monospace,Consolas,monospace;padding:12px;min-height:340px;tab-size:4;white-space:pre;overflow:auto}
+  #saida{margin:0;padding:12px 14px;font:14px/1.55 ui-monospace,Consolas,monospace;white-space:pre-wrap;word-break:break-word;min-height:180px}
+  #diagnosticos{list-style:none;margin:0;padding:0 14px 12px;display:grid;gap:8px}
+  #diagnosticos li{border:1px solid var(--borda);border-left:4px solid var(--erro);border-radius:8px;padding:8px 10px;font-size:14px;cursor:pointer;min-height:44px}
+  #diagnosticos li.aviso{border-left-color:var(--aviso)}
+  #diagnosticos .onde{font-weight:700}
+  #diagnosticos .original{display:block;color:var(--suave);font-size:12px;margin-top:2px}
+  .limites{display:grid;gap:14px;grid-template-columns:1fr}
+  @media(min-width:700px){.limites{grid-template-columns:1fr 1fr}}
+  .limites ul{margin:8px 0 12px;padding-left:22px;font-size:14px;line-height:1.6}
+  .medidas{font-size:14px;color:var(--suave);line-height:1.7}
+  .medidas b{color:var(--texto)}
+  label{font-size:14px;color:var(--suave)}
+  #entrada{flex:1;min-width:180px}
+</style>
+</head>
+<body>
+<header>
+  <h1>&lt;/&gt; Nosso Code <span class="selo">protótipo C# no navegador</span></h1>
+  <p class="sub">C# de verdade compilando e executando <b>dentro da aba</b> — o compilador oficial
+  (Roslyn) e o runtime .NET rodam em WebAssembly no seu aparelho. Sem instalar nada, sem servidor nosso:
+  o código não sai daqui.</p>
+</header>
+<main>
+  <div class="barra">
+    <label for="exemplos">Exemplo:</label>
+    <select id="exemplos" aria-label="Exemplos prontos"></select>
+    <button id="executar" disabled>▶ Executar</button>
+    <span class="status" id="status" role="status">Carregando o .NET na aba…</span>
+  </div>
+
+  <div class="grade">
+    <section class="cartao">
+      <h2>Program.cs</h2>
+      <div class="editor">
+        <div id="linhas" aria-hidden="true">1</div>
+        <textarea id="codigo" spellcheck="false" aria-label="Código C#"></textarea>
+      </div>
+    </section>
+    <section class="cartao">
+      <h2>Saída</h2>
+      <pre id="saida">A saída do programa aparece aqui.</pre>
+      <ul id="diagnosticos"></ul>
+    </section>
+  </div>
+
+  <div class="barra">
+    <label for="entrada">Entrada simulada (Console.ReadLine):</label>
+    <input type="text" id="entrada" placeholder="Uma linha por Enter — ex.: Eder">
+  </div>
+
+  <section class="cartao">
+    <h2>Limites honestos deste protótipo</h2>
+    <div class="limites">
+      <div>
+        <ul>
+          <li>✅ Console, classes, herança, interfaces</li>
+          <li>✅ Coleções, LINQ, texto, datas, matemática</li>
+          <li>✅ async/await e Task.Delay</li>
+          <li>✅ Erros de compilação com linha, em português</li>
+          <li>✅ Entrada simulada pelo campo acima</li>
+        </ul>
+      </div>
+      <div>
+        <ul>
+          <li>❌ Arquivos e pastas do seu PC</li>
+          <li>❌ Pacotes NuGet arbitrários</li>
+          <li>❌ ASP.NET / servidor web</li>
+          <li>❌ Depurar com breakpoint</li>
+          <li>❌ Rede livre (só o que o navegador permitiria)</li>
+          <li>⚠️ Loop infinito trava a aba — feche e reabra</li>
+          <li>⚠️ Números no formato invariant (1,160.00), sem pt-BR neste protótipo</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <p class="medidas" id="medidas">Medindo a primeira carga…</p>
+</main>
+
+<script>
+const EXEMPLOS = {
+  "Olá, mundo": `using System;
+
+Console.WriteLine("Olá, mundo!");
+Console.WriteLine($"Hoje é {DateTime.Now:dd/MM/yyyy} e 2 + 2 = {2 + 2}.");
+`,
+  "Classes: Pessoa e Conta": `using System;
+
+var eder = new Pessoa("Eder", 39);
+var conta = new Conta(eder, 1000m);
+conta.Depositar(250m);
+conta.Sacar(90m);
+Console.WriteLine(eder.Apresentar());
+Console.WriteLine($"Saldo de {conta.Titular.Nome}: R$ {conta.Saldo:N2}");
+
+class Pessoa
+{
+    public string Nome { get; }
+    public int Idade { get; }
+    public Pessoa(string nome, int idade) { Nome = nome; Idade = idade; }
+    public string Apresentar() => $"Sou {Nome}, tenho {Idade} anos.";
+}
+
+class Conta
+{
+    public Pessoa Titular { get; }
+    public decimal Saldo { get; private set; }
+    public Conta(Pessoa titular, decimal saldoInicial)
+    {
+        Titular = titular;
+        Saldo = saldoInicial;
+    }
+    public void Depositar(decimal valor) => Saldo += valor;
+    public void Sacar(decimal valor)
+    {
+        if (valor > Saldo) throw new InvalidOperationException("Saldo insuficiente.");
+        Saldo -= valor;
+    }
+}
+`,
+  "LINQ e coleções": `using System;
+using System.Collections.Generic;
+using System.Linq;
+
+var precos = new List<decimal> { 12.90m, 4.50m, 99.99m, 4.50m, 30.00m };
+var caros = precos.Where(p => p > 10m).OrderByDescending(p => p).ToList();
+
+Console.WriteLine($"Itens: {precos.Count}, total R$ {precos.Sum():N2}, média R$ {precos.Average():N2}");
+Console.WriteLine("Acima de R$ 10: " + string.Join(", ", caros.Select(p => $"R$ {p:N2}")));
+Console.WriteLine("Sem repetir: " + string.Join(", ", precos.Distinct().OrderBy(p => p)));
+`,
+  "async/await": `using System;
+using System.Threading.Tasks;
+
+Console.WriteLine("Começando…");
+var resultado = await BuscarAsync();
+Console.WriteLine(resultado);
+Console.WriteLine("Terminou.");
+
+async Task<string> BuscarAsync()
+{
+    await Task.Delay(600);
+    return "Chegou depois de 600 ms, sem travar a aba.";
+}
+`,
+  "Entrada simulada": `using System;
+
+Console.Write("Qual é o seu nome? ");
+var nome = Console.ReadLine();
+Console.WriteLine($"Prazer, {nome}! (veio do campo Entrada simulada)");
+`,
+  "Erro de propósito": `using System;
+
+var pessoa = new Pessoa("Eder");
+Console.WriteLine(pessoa.Nomee)
+Console.WriteLine("Faltou ponto e vírgula acima e sobrou um 'e' em Nomee.");
+
+class Pessoa
+{
+    public string Nome { get; }
+    public Pessoa(string nome) => Nome = nome;
+}
+`,
+};
+
+const sel = document.getElementById('exemplos');
+for (const nome of Object.keys(EXEMPLOS)) {
+  const op = document.createElement('option');
+  op.value = nome; op.textContent = nome;
+  sel.appendChild(op);
+}
+const codigo = document.getElementById('codigo');
+const linhas = document.getElementById('linhas');
+const saida = document.getElementById('saida');
+const diagnosticos = document.getElementById('diagnosticos');
+const status = document.getElementById('status');
+const botao = document.getElementById('executar');
+const entrada = document.getElementById('entrada');
+
+function numerar() {
+  const n = codigo.value.split('\n').length;
+  linhas.textContent = Array.from({length: n}, (_, i) => i + 1).join('\n');
+  linhas.scrollTop = codigo.scrollTop;
+}
+codigo.addEventListener('input', numerar);
+codigo.addEventListener('scroll', () => linhas.scrollTop = codigo.scrollTop);
+codigo.addEventListener('keydown', e => {
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    const {selectionStart: s, selectionEnd: f} = codigo;
+    codigo.setRangeText('    ', s, f, 'end');
+    numerar();
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') executar();
+});
+sel.addEventListener('change', () => {
+  codigo.value = EXEMPLOS[sel.value];
+  if (sel.value === 'Entrada simulada' && !entrada.value) entrada.value = 'Eder';
+  numerar();
+});
+codigo.value = EXEMPLOS['Olá, mundo'];
+numerar();
+
+function fmtBytes(b) {
+  if (!b) return '—';
+  return b > 1048576 ? (b / 1048576).toFixed(1).replace('.', ',') + ' MB'
+                     : Math.round(b / 1024) + ' KB';
+}
+
+window.addEventListener('csharp-pronto', e => {
+  botao.disabled = false;
+  status.textContent = 'Pronto. Ctrl+Enter também executa.';
+  const recursos = performance.getEntriesByType('resource');
+  const bytes = recursos.reduce((s, r) => s + (r.encodedBodySize || 0), 0);
+  document.getElementById('medidas').innerHTML =
+    `Primeira carga nesta aba: <b>${(e.detail.ms / 1000).toFixed(1).replace('.', ',')} s</b> até o .NET ficar pronto · ` +
+    `<b>${fmtBytes(bytes)}</b> baixados em ${recursos.length} arquivos (sem cache). ` +
+    `Nas próximas aberturas o navegador reaproveita o cache.`;
+});
+
+async function executar() {
+  if (!window.executarCSharp) return;
+  botao.disabled = true;
+  status.textContent = 'Compilando e executando na aba…';
+  diagnosticos.innerHTML = '';
+  const t0 = performance.now();
+  try {
+    const r = await window.executarCSharp(codigo.value, entrada.value.replace(/\\n/g, '\n'));
+    const total = Math.round(performance.now() - t0);
+    saida.textContent = r.saida || (r.ok ? '(o programa não imprimiu nada)' : 'Não compilou — veja os erros abaixo.');
+    for (const d of r.diagnosticos) {
+      const li = document.createElement('li');
+      if (d.gravidade === 'aviso') li.className = 'aviso';
+      li.innerHTML = `<span class="onde">Linha ${d.linha}:</span> ${d.mensagem}` +
+        `<span class="original">${d.codigo} — ${d.original}</span>`;
+      li.title = 'Clique para ir à linha';
+      li.addEventListener('click', () => irParaLinha(d.linha));
+      diagnosticos.appendChild(li);
+    }
+    status.textContent = r.ok
+      ? `✅ Executou em ${total} ms (compilar + rodar, medido na aba).`
+      : `❌ Não ${r.fase === 'compilar' ? 'compilou' : 'executou'} — ${total} ms.`;
+  } catch (err) {
+    saida.textContent = 'Algo deu errado: ' + err.message;
+    status.textContent = '❌ Erro inesperado.';
+  } finally {
+    botao.disabled = false;
+  }
+}
+botao.addEventListener('click', executar);
+
+function irParaLinha(n) {
+  const texto = codigo.value.split('\n');
+  let pos = 0;
+  for (let i = 0; i < n - 1 && i < texto.length; i++) pos += texto[i].length + 1;
+  codigo.focus();
+  codigo.setSelectionRange(pos, pos + (texto[n - 1]?.length || 0));
+}
+</script>
+<div id="app" hidden></div>
+<script src="_framework/blazor.webassembly.js" autostart="false"></script>
+<script>
+(async () => {
+  const inicio = performance.now();
+  await Blazor.start();
+  window.executarCSharp = async (codigo, entrada) => {
+    const json = await DotNet.invokeMethodAsync('NossoCodeCSharp', 'ExecutarAsync', codigo, entrada ?? '');
+    return JSON.parse(json);
+  };
+  window.csharpProntoMs = Math.round(performance.now() - inicio);
+  window.dispatchEvent(new CustomEvent('csharp-pronto', { detail: { ms: window.csharpProntoMs } }));
+})();
+</script>
+</body>
+</html>
